@@ -2,6 +2,7 @@ package com.systempulse.app.engine
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.net.ConnectException
 import java.net.InetSocketAddress
 import java.net.Socket
 import kotlin.math.abs
@@ -15,50 +16,37 @@ class SocketPinger {
         val jitterMs: Double,
         val successCount: Int,
         val totalCount: Int
-    )
+    ) {
+        val isReachable: Boolean get() = successCount > 0
+    }
 
+    /**
+     * Measures TCP handshake RTT to [host]. Each sample tries [ports] in order and uses
+     * the first one that answers (an RST from a closed port is a valid round trip too).
+     */
     suspend fun ping(
         host: String,
-        port: Int = 80,
+        ports: List<Int> = listOf(443),
         samples: Int = 6,
         timeoutMs: Int = 1500
     ): PingResult = withContext(Dispatchers.IO) {
         val latencies = mutableListOf<Double>()
 
-        for (i in 0 until samples) {
-            val startNs = System.nanoTime()
-            var socket: Socket? = null
-            try {
-                socket = Socket()
-                socket.connect(InetSocketAddress(host, port), timeoutMs)
-                val durationMs = (System.nanoTime() - startNs) / 1_000_000.0
-                latencies.add(durationMs)
-            } catch (e: Exception) {
-                // If port 80 fails on local gateway, try port 53 (DNS)
-                if (port == 80) {
-                    try {
-                        val dnsStart = System.nanoTime()
-                        val dnsSocket = Socket()
-                        dnsSocket.connect(InetSocketAddress(host, 53), timeoutMs)
-                        val dur = (System.nanoTime() - dnsStart) / 1_000_000.0
-                        latencies.add(dur)
-                        dnsSocket.close()
-                    } catch (_: Exception) {
-                        // Socket unreachable
-                    }
+        repeat(samples) {
+            for (port in ports) {
+                val rtt = probeOnce(host, port, timeoutMs)
+                if (rtt != null) {
+                    latencies.add(rtt)
+                    break
                 }
-            } finally {
-                try {
-                    socket?.close()
-                } catch (_: Exception) {}
             }
         }
 
         if (latencies.isEmpty()) {
             return@withContext PingResult(
-                avgLatencyMs = 999.0,
-                minLatencyMs = 999.0,
-                maxLatencyMs = 999.0,
+                avgLatencyMs = 0.0,
+                minLatencyMs = 0.0,
+                maxLatencyMs = 0.0,
                 jitterMs = 0.0,
                 successCount = 0,
                 totalCount = samples
@@ -66,8 +54,6 @@ class SocketPinger {
         }
 
         val avg = latencies.average()
-        val min = latencies.minOrNull() ?: avg
-        val max = latencies.maxOrNull() ?: avg
 
         // Jitter: RFC 3550 / mean consecutive difference
         var jitterSum = 0.0
@@ -79,12 +65,32 @@ class SocketPinger {
         }
 
         PingResult(
-            avgLatencyMs = String.format("%.1f", avg).toDouble(),
-            minLatencyMs = String.format("%.1f", min).toDouble(),
-            maxLatencyMs = String.format("%.1f", max).toDouble(),
-            jitterMs = String.format("%.1f", jitterSum).toDouble(),
+            avgLatencyMs = avg.roundTo(1),
+            minLatencyMs = latencies.min().roundTo(1),
+            maxLatencyMs = latencies.max().roundTo(1),
+            jitterMs = jitterSum.roundTo(1),
             successCount = latencies.size,
             totalCount = samples
         )
+    }
+
+    companion object {
+        /** Single TCP connect RTT in ms, or null if the host did not answer within [timeoutMs]. */
+        fun probeOnce(host: String, port: Int, timeoutMs: Int): Double? {
+            val start = System.nanoTime()
+            return try {
+                Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs) }
+                (System.nanoTime() - start) / 1_000_000.0
+            } catch (e: ConnectException) {
+                // "Connection refused" means the host replied with RST: still a full round trip.
+                // Other ConnectExceptions (e.g. ENETUNREACH) fail locally and carry no RTT.
+                val elapsed = (System.nanoTime() - start) / 1_000_000.0
+                val refused = e.message?.contains("ECONNREFUSED") == true ||
+                        e.message?.contains("Connection refused", ignoreCase = true) == true
+                if (refused && elapsed < timeoutMs) elapsed else null
+            } catch (_: Exception) {
+                null
+            }
+        }
     }
 }

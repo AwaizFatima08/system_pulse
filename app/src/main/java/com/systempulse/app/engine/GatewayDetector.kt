@@ -5,10 +5,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
-import android.os.Build
 import com.systempulse.app.data.model.WifiMetrics
 import java.net.Inet4Address
-import java.net.InetAddress
 
 class GatewayDetector(private val context: Context) {
 
@@ -29,18 +27,15 @@ class GatewayDetector(private val context: Context) {
 
         var gatewayIp: String? = null
 
-        // 1. Try resolving gateway from LinkProperties
+        // 1. Try resolving gateway from LinkProperties (prefer IPv4: IPv6 link-local
+        //    gateways carry a %scope suffix and often don't accept TCP)
         if (activeNetwork != null && cm != null) {
-            val linkProps = cm.getLinkProperties(activeNetwork)
-            if (linkProps != null) {
-                for (route in linkProps.routes) {
-                    val gateway = route.gateway
-                    if (gateway != null && !gateway.isAnyLocalAddress && route.isDefaultRoute) {
-                        gatewayIp = gateway.hostAddress
-                        break
-                    }
-                }
-            }
+            val gateways = cm.getLinkProperties(activeNetwork)?.routes.orEmpty()
+                .filter { it.isDefaultRoute }
+                .mapNotNull { it.gateway }
+                .filter { !it.isAnyLocalAddress }
+            val gateway = gateways.firstOrNull { it is Inet4Address } ?: gateways.firstOrNull()
+            gatewayIp = gateway?.hostAddress?.substringBefore('%')
         }
 
         // 2. Fallback to WifiManager DHCP info if Wi-Fi
@@ -57,7 +52,7 @@ class GatewayDetector(private val context: Context) {
 
                 val connInfo: WifiInfo? = wm.connectionInfo
                 if (connInfo != null) {
-                    val freq = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) connInfo.frequency else 0
+                    val freq = connInfo.frequency
                     val band = when {
                         freq in 2400..2495 -> "2.4 GHz"
                         freq in 5150..5895 -> "5 GHz"
@@ -79,7 +74,9 @@ class GatewayDetector(private val context: Context) {
         }
 
         return GatewayInfo(
-            gatewayIp = gatewayIp ?: if (isWifi) "192.168.1.1" else null,
+            // Only a Wi-Fi/Ethernet router is a meaningful "local hop"; on cellular the
+            // carrier gateway isn't reachable over TCP and would read as a timeout.
+            gatewayIp = if (isCellular && !isWifi) null else gatewayIp,
             isWifi = isWifi,
             isCellular = isCellular,
             wifiMetrics = wifiMetrics

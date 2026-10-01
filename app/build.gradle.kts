@@ -1,11 +1,18 @@
 import java.util.Properties
-import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val localProperties = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+fun localProp(name: String): String? =
+    (localProperties.getProperty(name) ?: project.findProperty(name) as? String)?.takeIf { it.isNotBlank() }
 
 // Conditionally apply Google Services if google-services.json is present
 if (file("google-services.json").exists()) {
@@ -20,13 +27,19 @@ android {
         applicationId = "com.systempulse.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Default placeholder for Maps API key; can be overridden via local.properties or env
-        manifestPlaceholders["MAPS_API_KEY"] = project.findProperty("MAPS_API_KEY") as? String ?: ""
+        // Keys come from local.properties (or -P / gradle.properties); AdMob falls back to Google's test IDs
+        val mapsKey = localProp("MAPS_API_KEY") ?: ""
+        manifestPlaceholders["MAPS_API_KEY"] = mapsKey
+        buildConfigField("boolean", "HAS_MAPS_KEY", mapsKey.isNotBlank().toString())
+        manifestPlaceholders["ADMOB_APP_ID"] = localProp("ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713"
+        buildConfigField("String", "ADMOB_BANNER_ID", "\"${localProp("ADMOB_BANNER_ID") ?: "ca-app-pub-3940256099942544/6300978111"}\"")
+        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${localProp("ADMOB_INTERSTITIAL_ID") ?: "ca-app-pub-3940256099942544/1033173712"}\"")
+        buildConfigField("String", "ADMOB_REWARDED_ID", "\"${localProp("ADMOB_REWARDED_ID") ?: "ca-app-pub-3940256099942544/5224354917"}\"")
     }
 
     val keystorePropsFile = rootProject.file("key.properties")

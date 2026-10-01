@@ -9,7 +9,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
-import com.systempulse.app.ads.AdManager
+import com.systempulse.app.BuildConfig
 
 @Composable
 fun AdBannerView(
@@ -22,7 +22,7 @@ fun AdBannerView(
         factory = { context ->
             AdView(context).apply {
                 setAdSize(AdSize.BANNER)
-                adUnitId = AdManager.TEST_BANNER_ID
+                adUnitId = BuildConfig.ADMOB_BANNER_ID
                 loadAd(AdRequest.Builder().build())
             }
         }

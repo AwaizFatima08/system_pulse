@@ -6,7 +6,6 @@ import com.systempulse.app.data.model.QoERating
 import com.systempulse.app.data.model.TestMetrics
 import com.systempulse.app.data.model.WifiMetrics
 import kotlin.math.max
-import kotlin.math.min
 
 class QoEEngine {
 
@@ -77,17 +76,23 @@ class QoEEngine {
         loadedPing: Double,
         wifiMetrics: WifiMetrics?
     ): Pair<BottleneckVerdict, String> {
-        val rssi = wifiMetrics?.rssiDbm ?: -50
-        val linkSpeed = wifiMetrics?.linkSpeedMbps ?: 100
-
-        // Local Wi-Fi check
-        if (gatewayPing > 20.0 || rssi < -78 || linkSpeed < 30) {
-            val reason = when {
-                rssi < -78 -> "Weak Wi-Fi signal (${rssi} dBm). Move closer to your router or switch to 5 GHz."
-                gatewayPing > 20.0 -> "Local router latency is high (${gatewayPing} ms). Local network or router interference detected."
-                else -> "Wi-Fi link speed is throttled to ${linkSpeed} Mbps."
+        // Local Wi-Fi check (only meaningful when we're actually on Wi-Fi; gatewayPing <= 0 means unmeasured)
+        if (wifiMetrics != null) {
+            val rssi = wifiMetrics.rssiDbm
+            // linkSpeed/rssi can be reported as -1 / -127 when unknown
+            val rssiKnown = rssi in -120..-1
+            val linkSpeed = wifiMetrics.linkSpeedMbps
+            val weakSignal = rssiKnown && rssi < -78
+            val slowLink = linkSpeed in 1 until 30
+            val slowGateway = gatewayPing > 20.0
+            if (weakSignal || slowGateway || slowLink) {
+                val reason = when {
+                    weakSignal -> "Weak Wi-Fi signal ($rssi dBm). Move closer to your router or switch to 5 GHz."
+                    slowGateway -> "Local router latency is high (${gatewayPing.toInt()} ms). Local network or router interference detected."
+                    else -> "Wi-Fi link speed is throttled to $linkSpeed Mbps."
+                }
+                return Pair(BottleneckVerdict.WIFI_BOTTLENECK, reason)
             }
-            return Pair(BottleneckVerdict.WIFI_BOTTLENECK, reason)
         }
 
         // Bufferbloat check
@@ -103,10 +108,15 @@ class QoEEngine {
         if (wanPing > 80.0 || downMbps < 15.0) {
             return Pair(
                 BottleneckVerdict.ISP_BOTTLENECK,
-                "Local Wi-Fi is fast, but ISP delivery speed or upstream routing is constrained."
+                if (wifiMetrics != null) "Local Wi-Fi is fast, but ISP delivery speed or upstream routing is constrained."
+                else "Mobile/ISP delivery speed or upstream routing is constrained."
             )
         }
 
-        return Pair(BottleneckVerdict.HEALTHY, "Network is performing optimally with low latency across Wi-Fi and WAN.")
+        return Pair(
+            BottleneckVerdict.HEALTHY,
+            if (wifiMetrics != null) "Network is performing optimally with low latency across Wi-Fi and WAN."
+            else "Connection is performing optimally with low latency to the internet."
+        )
     }
 }

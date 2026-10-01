@@ -34,9 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 import com.systempulse.app.data.model.BufferbloatGrade
+import com.systempulse.app.ads.AdsConfig
 import com.systempulse.app.ui.MainViewModel
 import com.systempulse.app.ui.components.AdBannerView
 import com.systempulse.app.ui.components.BottleneckBanner
@@ -81,6 +84,11 @@ fun AnalyticsScreen(
                 letterSpacing = 1.sp
             )
 
+            if (result == null) {
+                EmptyAnalyticsCard()
+                return@Column
+            }
+
             // 1. Throughput Chart Card
             Card(
                 shape = RoundedCornerShape(14.dp),
@@ -94,17 +102,24 @@ fun AnalyticsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Live Throughput Graph",
+                            text = "Download Throughput",
                             color = TextPrimary,
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
-                        Text(
-                            text = if (state.downloadMbps > 0) "Peak: ${String.format("%.1f", state.downloadMbps)} Mbps" else "",
-                            color = NeonCyan,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+                        if (state.peakDownloadMbps > 0) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Peak ${String.format(Locale.US, "%.1f", state.peakDownloadMbps)} Mbps",
+                                color = NeonCyan,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     LiveBandwidthChart(samples = state.liveSamples)
@@ -119,7 +134,7 @@ fun AnalyticsScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        text = "Dual-Tier Latency Disambiguation",
+                        text = "Wi-Fi vs. ISP Latency",
                         color = TextPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
@@ -135,24 +150,25 @@ fun AnalyticsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        val gatewayMeasured = state.gatewayPingMs > 0
                         LatencyBox(
-                            title = "Local Gateway Ping",
-                            value = "${state.gatewayPingMs.toInt()} ms",
-                            subtext = "Wi-Fi Hop",
-                            color = if (state.gatewayPingMs < 10) CyberGreen else AmberWarning,
+                            title = "Router",
+                            value = if (gatewayMeasured) "${state.gatewayPingMs.toInt()} ms" else "N/A",
+                            subtext = if (gatewayMeasured) "Wi-Fi hop" else "No Wi-Fi",
+                            color = if (!gatewayMeasured) TextMuted else if (state.gatewayPingMs < 10) CyberGreen else AmberWarning,
                             modifier = Modifier.weight(1f)
                         )
                         LatencyBox(
-                            title = "Remote WAN Ping",
+                            title = "Internet",
                             value = "${state.wanIdlePingMs.toInt()} ms",
-                            subtext = "ISP CDN Hop",
+                            subtext = "ISP / CDN hop",
                             color = NeonCyan,
                             modifier = Modifier.weight(1f)
                         )
                         LatencyBox(
                             title = "Jitter",
-                            value = "±${state.jitterMs} ms",
-                            subtext = "Variance",
+                            value = "±${String.format(Locale.US, "%.1f", state.jitterMs)}",
+                            subtext = "ms variance",
                             color = if (state.jitterMs < 5) CyberGreen else CrimsonAlert,
                             modifier = Modifier.weight(1f)
                         )
@@ -199,10 +215,15 @@ fun AnalyticsScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Bufferbloat Rating: Grade ${grade.label}",
+                            text = "Bufferbloat: Grade ${grade.label}",
                             color = TextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Loaded ping ${state.loadedPingMs.toInt()} ms vs idle ${state.wanIdlePingMs.toInt()} ms",
+                            color = TextPrimary.copy(alpha = 0.8f),
+                            fontSize = 12.sp
                         )
                         Text(
                             text = grade.description,
@@ -222,7 +243,7 @@ fun AnalyticsScreen(
 
             // 5. QoE Scoring Grid
             Text(
-                text = "QUALITY OF EXPERIENCE (QoE) INDICES",
+                text = "QUALITY OF EXPERIENCE",
                 color = TextPrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -236,7 +257,9 @@ fun AnalyticsScreen(
         }
 
         // 6. Bottom Adaptive AdMob Banner
-        AdBannerView()
+        if (AdsConfig.enabled) {
+            AdBannerView()
+        }
     }
 }
 
@@ -258,20 +281,62 @@ fun LatencyBox(
                 text = title,
                 color = TextMuted,
                 fontSize = 10.sp,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = value,
                 color = color,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                softWrap = false
             )
             Text(
                 text = subtext,
                 color = TextMuted.copy(alpha = 0.7f),
-                fontSize = 9.sp
+                fontSize = 9.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyAnalyticsCard() {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = Icons.Default.Speed,
+                contentDescription = null,
+                tint = NeonCyan,
+                modifier = Modifier.size(40.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "No diagnostic yet",
+                color = TextPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Run a Pulse test to see throughput, bufferbloat, bottleneck and QoE analysis here.",
+                color = TextMuted,
+                fontSize = 12.sp,
+                lineHeight = 17.sp
             )
         }
     }

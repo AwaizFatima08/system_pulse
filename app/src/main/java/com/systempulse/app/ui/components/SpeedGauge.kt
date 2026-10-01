@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,7 @@ import com.systempulse.app.ui.theme.ElectricViolet
 import com.systempulse.app.ui.theme.NeonCyan
 import com.systempulse.app.ui.theme.TextMuted
 import com.systempulse.app.ui.theme.TextPrimary
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -76,21 +78,27 @@ fun SpeedGauge(
             )
 
             // 2. Glowing Gradient Active Arc
+            // sweepGradient starts at 3 o'clock; rotate so cyan sits at the arc start
             val gradientBrush = Brush.sweepGradient(
-                colors = listOf(NeonCyan, ElectricViolet, CyberGreen),
+                0f to NeonCyan,
+                (totalSweep / 360f) * 0.5f to ElectricViolet,
+                totalSweep / 360f to CyberGreen,
+                1f to NeonCyan,
                 center = center
             )
 
             if (currentSweep > 1f) {
-                drawArc(
-                    brush = gradientBrush,
-                    startAngle = startAngle,
-                    sweepAngle = currentSweep,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
+                rotate(degrees = startAngle, pivot = center) {
+                    drawArc(
+                        brush = gradientBrush,
+                        startAngle = 0f,
+                        sweepAngle = currentSweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    )
+                }
             }
 
             // 3. Tick Marks
@@ -123,7 +131,7 @@ fun SpeedGauge(
             modifier = Modifier.padding(top = 24.dp)
         ) {
             Text(
-                text = String.format("%.1f", animatedSpeed),
+                text = String.format(Locale.US, "%.1f", animatedSpeed),
                 color = TextPrimary,
                 fontSize = 44.sp,
                 fontWeight = FontWeight.Bold,

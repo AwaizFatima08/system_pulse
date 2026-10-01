@@ -67,11 +67,16 @@ Targeted for Google Play Store publication under package `com.systempulse.app`.
 
 ## 📦 Google Play Store Release Checklist
 
-1. **AdMob Live Units**: Replace test ad unit IDs in `AdManager.kt` and `AndroidManifest.xml` with your approved live AdMob unit IDs.
-2. **Maps API Key**: Add your Google Maps Android API key in `local.properties`:
+1. **Keys in `local.properties`** (git-ignored; all optional, read by `app/build.gradle.kts`):
    ```properties
-   MAPS_API_KEY=YOUR_KEY_HERE
+   ADMOB_APP_ID=ca-app-pub-XXXX~YYYY          # defaults to Google's test IDs
+   ADMOB_BANNER_ID=ca-app-pub-XXXX/YYYY
+   ADMOB_INTERSTITIAL_ID=ca-app-pub-XXXX/YYYY
+   ADMOB_REWARDED_ID=ca-app-pub-XXXX/YYYY
+   MAPS_API_KEY=YOUR_KEY_HERE                 # without it, Coverage uses a built-in radar view
    ```
+2. **Store screenshots**: `graphics/screenshots/` (1080×2160, captured on a Samsung A12). Debug builds can hide ads for captures:
+   `adb shell am start -n com.systempulse.app.debug/com.systempulse.app.ui.MainActivity --ez hide_ads true`
 3. **Firebase Services**: Add your production `google-services.json` inside the `app/` folder (the build script will automatically detect and apply the Google Services plugin).
 4. **App Bundle (`.aab`)**:
    ```bash

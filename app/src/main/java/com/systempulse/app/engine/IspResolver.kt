@@ -1,6 +1,5 @@
 package com.systempulse.app.engine
 
-import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.systempulse.app.data.model.IspInfo
 import kotlinx.coroutines.Dispatchers
@@ -65,10 +64,10 @@ class IspResolver(
                     val ip = map["ip"] ?: "0.0.0.0"
                     val loc = map["loc"] ?: ""
                     return@withContext IspInfo(
-                        asn = "Cloudflare CDN",
-                        ispName = "Internet Service Provider",
+                        asn = "AS—",
+                        ispName = "Unknown ISP",
                         ipPublic = ip,
-                        city = loc,
+                        city = "",
                         country = loc
                     )
                 }
@@ -76,11 +75,11 @@ class IspResolver(
         } catch (_: Exception) {}
 
         IspInfo(
-            asn = "AS-UNKNOWN",
-            ispName = "Default ISP",
-            ipPublic = "127.0.0.1",
-            city = "Local",
-            country = "Global"
+            asn = "AS—",
+            ispName = "ISP unavailable (offline?)",
+            ipPublic = "—",
+            city = "",
+            country = ""
         )
     }
 }

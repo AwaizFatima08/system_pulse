@@ -47,8 +47,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 import com.systempulse.app.data.model.TestPhase
 import com.systempulse.app.ui.MainViewModel
 import com.systempulse.app.ui.components.SpeedGauge
@@ -94,7 +96,10 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
@@ -115,16 +120,21 @@ fun HomeScreen(
                             color = TextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${state.ispInfo.asn} • ${state.ispInfo.ipPublic}",
                             color = TextMuted,
                             fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 // Wi-Fi or Cellular Tag
                 val wifi = state.wifiMetrics
@@ -138,7 +148,8 @@ fun HomeScreen(
                         text = wifi?.frequencyBand ?: "Cellular",
                         color = if (wifi != null) CyberGreen else AmberWarning,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
             }
@@ -150,7 +161,7 @@ fun HomeScreen(
         val gaugeLabel = when (state.phase) {
             TestPhase.TestingUpload -> "UPLOAD"
             TestPhase.TestingDownload -> "DOWNLOAD"
-            TestPhase.Finished -> "PEAK DOWNLOAD"
+            TestPhase.Finished -> "AVG DOWNLOAD"
             else -> "SPEED PULSE"
         }
 
@@ -169,7 +180,7 @@ fun HomeScreen(
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = state.phase.displayName,
+                    text = (state.phase as? TestPhase.Failed)?.let { "Test failed: ${it.error}" } ?: state.phase.displayName,
                     color = if (state.phase is TestPhase.Failed) CrimsonAlert else NeonCyan,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
@@ -206,14 +217,14 @@ fun HomeScreen(
             )
             MetricPill(
                 title = "DOWNLOAD",
-                value = if (state.downloadMbps > 0) String.format("%.1f", state.downloadMbps) else "--",
+                value = if (state.downloadMbps > 0) String.format(Locale.US, "%.1f", state.downloadMbps) else "--",
                 icon = Icons.Default.ArrowDownward,
                 tint = CyberGreen,
                 modifier = Modifier.weight(1f)
             )
             MetricPill(
                 title = "UPLOAD",
-                value = if (state.uploadMbps > 0) String.format("%.1f", state.uploadMbps) else "--",
+                value = if (state.uploadMbps > 0) String.format(Locale.US, "%.1f", state.uploadMbps) else "--",
                 icon = Icons.Default.ArrowUpward,
                 tint = ElectricViolet,
                 modifier = Modifier.weight(1f)
@@ -247,10 +258,12 @@ fun HomeScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = if (isTesting) "CANCEL TEST" else "START DIAGNOSTIC PULSE",
+                text = if (isTesting) "CANCEL TEST" else "START PULSE TEST",
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
-                letterSpacing = 1.sp
+                letterSpacing = 1.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -270,9 +283,11 @@ fun HomeScreen(
                     .border(1.dp, NeonCyan.copy(alpha = 0.5f), RoundedCornerShape(28.dp))
             ) {
                 Text(
-                    text = "VIEW DETAILED ANALYTICS & QoE",
+                    text = "VIEW FULL ANALYTICS",
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -297,7 +312,7 @@ fun MetricPill(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(horizontal = 4.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
@@ -312,14 +327,17 @@ fun MetricPill(
                 color = TextPrimary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1
             )
             Text(
                 text = title,
                 color = TextMuted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.sp
+                letterSpacing = 0.25.sp,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
