@@ -10,14 +10,17 @@ class SystemPulseApp : Application() {
         super.onCreate()
         instance = this
 
-        // Initialize Google Mobile Ads SDK on a background thread
-        try {
-            MobileAds.initialize(this) { status ->
-                Log.d("SystemPulseApp", "MobileAds initialized: $status")
+        // Initialize Google Mobile Ads SDK off the main thread (as Google recommends) so a slow
+        // SDK init can never delay app startup or trigger a startup ANR.
+        Thread {
+            try {
+                MobileAds.initialize(this) { status ->
+                    Log.d("SystemPulseApp", "MobileAds initialized: $status")
+                }
+            } catch (e: Exception) {
+                Log.w("SystemPulseApp", "MobileAds init failed: ${e.message}")
             }
-        } catch (e: Exception) {
-            Log.w("SystemPulseApp", "MobileAds init deferred: ${e.message}")
-        }
+        }.start()
     }
 
     companion object {
