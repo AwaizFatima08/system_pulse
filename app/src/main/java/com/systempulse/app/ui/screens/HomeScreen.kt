@@ -1,6 +1,6 @@
 package com.systempulse.app.ui.screens
 
-import android.app.Activity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,7 +72,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val isTesting = state.phase !is TestPhase.Idle && state.phase !is TestPhase.Finished && state.phase !is TestPhase.Failed
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
 
     Column(
         modifier = modifier
