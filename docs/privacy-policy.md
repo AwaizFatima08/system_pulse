@@ -12,7 +12,7 @@ System Pulse is an Android app that measures the speed and quality of your inter
 |---|---|---|
 | **Speed test results** (download/upload speed, ping, jitter, loaded latency, quality scores) | To show you your results and keep a history on your phone | Stored on your phone. May be sent, in anonymised form, to our cloud database for the crowd‑sourced coverage map (see below). |
 | **Approximate location** (optional) | To tag each test with the area it was run in, so the coverage map can show speeds by area | Before leaving your phone, coordinates are **rounded to roughly a 500 m grid**. Your exact position is never stored or sent. If you deny the location permission, tests are simply saved without a location. |
-| **Public IP address and internet provider name** (looked up through ip‑api.com) | To show which provider the test was run on | Shown in the app and kept in your local history. The IP address is **removed** before anything is sent to our cloud database. |
+| **Public IP address and internet provider name** (looked up through ipwho.is) | To show which provider the test was run on | Shown in the app and kept in your local history. The IP address is **removed** before anything is sent to our cloud database. |
 | **Wi‑Fi details** (network name, router address, signal strength, link speed) | To work out whether your Wi‑Fi is the bottleneck | Kept on your phone only. The network name and router address are **removed** before anything is sent to our cloud database. |
 | **Advertising ID and ad‑related device data** | To show ads (Google AdMob), which keep the app free | Handled by Google. See Google's policy below. |
 
@@ -27,7 +27,7 @@ To build a map of connection quality by area, the app may upload anonymised test
 The app connects to these services while running a test:
 
 - **Cloudflare** (speed.cloudflare.com, 1.1.1.1) — downloads and uploads test data to measure speed and latency. Cloudflare sees your IP address, as any website would. [Cloudflare privacy policy](https://www.cloudflare.com/privacypolicy/)
-- **ip‑api.com** — returns the name of your internet provider from your IP address. [ip‑api privacy policy](https://ip-api.com/docs/legal)
+- **ipwho.is** — returns the name of your internet provider from your IP address. [ipwho.is privacy policy](https://ipwho.is/privacy)
 - **Google AdMob** — shows ads. Google may use your advertising ID to personalise ads, which you can limit or reset in your phone's settings under *Google → Ads*. [How Google uses data from apps that use its services](https://policies.google.com/technologies/partner-sites)
 - **Google Firebase** — hosts the anonymised coverage database. [Firebase privacy](https://firebase.google.com/support/privacy)
 - **Google Maps** (if enabled in a future version) — displays the coverage map.

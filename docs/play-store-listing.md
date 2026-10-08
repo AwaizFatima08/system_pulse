@@ -96,7 +96,7 @@ Note: "Does the app share the user's current location with other users?" → **N
 
 ### Known gaps to fix before answering "encrypted in transit: Yes" honestly
 
-`IspResolver` calls `http://ip-api.com` (plain HTTP; their free tier doesn't offer HTTPS). Either switch to an HTTPS lookup service or answer "No" for the ISP-name row.
+`IspResolver` ~~ip-api.com over plain HTTP~~ — fixed: ISP lookup now uses `https://ipwho.is` (HTTPS, free for commercial use), with Cloudflare trace as fallback. All traffic is now HTTPS/TLS.
 
 ## Government apps / Financial features / Health
 

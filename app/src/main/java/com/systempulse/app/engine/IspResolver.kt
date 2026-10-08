@@ -16,26 +16,28 @@ class IspResolver(
 ) {
 
     suspend fun resolve(): IspInfo = withContext(Dispatchers.IO) {
-        // Primary: ip-api.com
+        // Primary: ipwho.is (HTTPS, no key, free for commercial use)
         try {
             val request = Request.Builder()
-                .url("http://ip-api.com/json/?fields=status,message,country,city,isp,org,as,query")
+                .url("https://ipwho.is/?fields=success,ip,city,country,connection")
                 .build()
 
             client.newCall(request).execute().use { response ->
                 if (response.isSuccessful) {
                     val body = response.body?.string() ?: ""
                     val json = JsonParser.parseString(body).asJsonObject
-                    if (json.get("status")?.asString == "success") {
-                        val isp = json.get("isp")?.asString ?: "Unknown ISP"
-                        val query = json.get("query")?.asString ?: "0.0.0.0"
-                        val asField = json.get("as")?.asString ?: ""
-                        val asn = asField.split(" ").firstOrNull() ?: "AS0000"
+                    if (json.get("success")?.asBoolean == true) {
+                        val conn = json.getAsJsonObject("connection")
+                        val isp = conn?.get("isp")?.asString?.takeIf { it.isNotBlank() }
+                            ?: conn?.get("org")?.asString?.takeIf { it.isNotBlank() }
+                            ?: "Unknown ISP"
+                        val asnNum = conn?.get("asn")?.takeIf { !it.isJsonNull }?.asInt ?: 0
+                        val query = json.get("ip")?.asString ?: "0.0.0.0"
                         val city = json.get("city")?.asString ?: ""
                         val country = json.get("country")?.asString ?: ""
 
                         return@withContext IspInfo(
-                            asn = asn,
+                            asn = if (asnNum > 0) "AS$asnNum" else "AS—",
                             ispName = isp,
                             ipPublic = query,
                             city = city,
