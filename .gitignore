@@ -26,3 +26,6 @@ google-services.json
 # Temporary / logs
 *.log
 scratch/
+
+# Editor lock files
+.~lock.*#

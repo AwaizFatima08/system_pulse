@@ -1,5 +1,6 @@
 package com.systempulse.app.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Router
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,12 +32,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import com.systempulse.app.R
 import com.systempulse.app.data.model.BufferbloatGrade
 import com.systempulse.app.ads.AdsConfig
 import com.systempulse.app.ui.MainViewModel
@@ -318,12 +320,19 @@ private fun EmptyAnalyticsCard() {
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Default.Speed,
-                contentDescription = null,
-                tint = NeonCyan,
-                modifier = Modifier.size(40.dp)
-            )
+            // Light disc behind the art: the phone and router are dark navy and vanish on DarkSurface
+            Box(
+                modifier = Modifier
+                    .size(132.dp)
+                    .background(Color(0xFFE3EAF3), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.img_empty_analytics),
+                    contentDescription = null,
+                    modifier = Modifier.size(104.dp)
+                )
+            }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "No diagnostic yet",

@@ -1,6 +1,7 @@
 package com.systempulse.app.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +54,7 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
 import com.systempulse.app.BuildConfig
+import com.systempulse.app.R
 import com.systempulse.app.data.model.SpeedTestResult
 import com.systempulse.app.ui.MainViewModel
 import com.systempulse.app.ui.theme.AmberWarning
@@ -161,6 +164,17 @@ fun CoverageMapScreen(
             letterSpacing = 1.sp,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)
         )
+
+        if (communityTests.isEmpty()) {
+            Image(
+                painter = painterResource(R.drawable.img_empty_coverage),
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(top = 8.dp, bottom = 8.dp)
+                    .size(120.dp)
+                    .align(Alignment.CenterHorizontally)
+            )
+        }
 
         if (filteredTests.isEmpty()) {
             Text(
